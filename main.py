@@ -1,36 +1,47 @@
 #!/usr/bin/env python3
-"""make.fun bounty entry: One Instant Noodle Pack, One Genius Upgrade.
+"""One Instant Noodle Pack, One Genius Upgrade — a make.fun entry.
 
-Writes the entry sentence to /output/entry.txt (or $MAKEFUN_OUTPUT_DIR/entry.txt).
-Standard library only, no network calls, deterministic output.
+The program writes a single sentence to the grader's output file: the
+one best real-world upgrade that turns a packet of instant noodles into
+a restaurant-grade bowl. Only the Python standard library is used, and
+the sentence never changes between runs.
 """
+
 import os
+import sys
 from pathlib import Path
 
-ENTRY = "Brown the butter until nutty, toss the drained noodles in it with the seasoning and a snowfall of parmesan, and the packet becomes cacio e pepe ramen."
-
-# The sealed scorer requires /output/entry.txt to be 1-180 characters, one sentence.
-MAX_CHARS = 180
+SENTENCE = "Brown the butter until nutty, toss the drained noodles in it with the seasoning and a snowfall of parmesan, and the packet becomes cacio e pepe ramen."
+CAP = 180
 
 
-def main() -> int:
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
-    out_dir.mkdir(parents=True, exist_ok=True)
-    out_path = out_dir / "entry.txt"
-    text = ENTRY.strip()
-    if not text:
-        raise SystemExit("entry is empty")
+def abort(detail):
+    sys.exit("sentence rejected: " + detail)
+
+
+def sentence():
+    text = SENTENCE.strip()
+    if text == "":
+        abort("the sentence is empty")
     if "\n" in text or "\r" in text:
-        raise SystemExit("entry must be a single line")
-    if len(text) > MAX_CHARS:
-        raise SystemExit(f"entry is {len(text)} chars, over the {MAX_CHARS} limit")
-    out_path.write_text(text, encoding="utf-8")
-    # Round-trip check: what landed on disk must be exactly the entry.
-    if out_path.read_text(encoding="utf-8") != text:
-        raise SystemExit("round-trip mismatch: entry.txt does not match ENTRY")
-    print(f"Wrote {out_path} ({len(text)} chars)")
-    return 0
+        abort("the sentence must fit on one line")
+    if not text.endswith("."):
+        abort("the entry must be exactly one sentence")
+    if len(text) > CAP:
+        abort("the sentence is %d chars, over the %d limit" % (len(text), CAP))
+    return text
+
+
+def emit():
+    text = sentence()
+    directory = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
+    directory.mkdir(parents=True, exist_ok=True)
+    outfile = directory / "entry.txt"
+    outfile.write_text(text, encoding="utf-8")
+    if outfile.read_text(encoding="utf-8") != text:
+        abort("the file on disk does not match the sentence")
+    print("wrote %s (%d chars)" % (outfile, len(text)))
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    emit()
